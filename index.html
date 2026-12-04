@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GharKhata — Household Accounts</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <!-- Firebase SDKs -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Auth Screen -->
+  <div id="authContainer" class="auth-wrapper">
+    <div class="auth-card" id="loginCard">
+      <div class="auth-header">
+        <div class="brand-icon" style="margin:0 auto 16px;">₹</div>
+        <h2>Welcome back</h2>
+        <p>Sign in to GharKhata</p>
+      </div>
+      <form id="loginForm" class="auth-form">
+        <div class="form-group">
+          <label>Email address</label>
+          <input type="email" id="loginEmail" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="loginPassword" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Sign in</button>
+      </form>
+      <div class="auth-divider"><span>or</span></div>
+      <button class="btn btn-google btn-full" id="googleLoginBtn">
+        <svg width="18" height="18" viewBox="0 0 18 18" style="margin-right:8px;"><path d="M17.64 9.2c0-.63-.06-1.25-.16-1.84H9v3.47h4.84a4.14 4.14 0 0 1-1.8 2.71v2.26h2.91a8.78 8.78 0 0 0 2.69-6.6z" fill="#4285F4"/><path d="M9 18c2.43 0 4.47-.8 5.96-2.2l-2.91-2.26a5.52 5.52 0 0 1-8.01-2.89H1.03v2.33A9 9 0 0 0 9 18z" fill="#34A853"/><path d="M3.98 10.65a5.4 5.5 0 0 1 0-3.3V5.02H1.03a9 9 0 0 0 0 7.96l2.95-2.33z" fill="#FBBC05"/><path d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.59A9 9 0 0 0 1.03 5.02l2.95 2.33c.69-2.07 2.73-3.77 5.02-3.77z" fill="#EA4335"/></svg>
+        Continue with Google
+      </button>
+      <div class="auth-footer">
+        Don't have an account? <button class="link-btn" id="showSignup">Sign up</button>
+      </div>
+      <div class="auth-footer">
+        <button class="link-btn" id="showForgotPassword">Forgot password?</button>
+      </div>
+    </div>
+
+    <div class="auth-card hidden" id="signupCard">
+      <div class="auth-header">
+        <div class="brand-icon" style="margin:0 auto 16px;">₹</div>
+        <h2>Create an account</h2>
+        <p>Start tracking your family finances</p>
+      </div>
+      <form id="signupForm" class="auth-form">
+        <div class="form-group">
+          <label>Your Name</label>
+          <input type="text" id="signupName" required>
+        </div>
+        <div class="form-group">
+          <label>Email address</label>
+          <input type="email" id="signupEmail" required>
+        </div>
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="signupPassword" required minlength="4">
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Create account</button>
+      </form>
+      <div class="auth-footer">
+        Already have an account? <button class="link-btn" id="showLogin">Sign in</button>
+        <br><button class="link-btn" id="showForgot">Forgot password?</button>
+      </div>
+    </div>
+
+    <!-- Forgot Password Card -->
+    <div class="auth-card hidden" id="forgotPasswordCard">
+      <div class="auth-header">
+        <h2>Reset Password</h2>
+        <p>Enter your email to receive an OTP</p>
+      </div>
+      <form id="forgotPasswordForm" class="auth-form">
+        <div class="form-group">
+          <label>Email address</label>
+          <input type="email" id="forgotEmail" required>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Send OTP</button>
+      </form>
+      <div class="auth-footer">
+        <button class="link-btn" id="showLoginFromForgot">Back to Sign in</button>
+      </div>
+    </div>
+
+    <!-- OTP Verification Card -->
+    <div class="auth-card hidden" id="otpCard">
+      <div class="auth-header">
+        <h2>Verify OTP</h2>
+        <p>We've simulated sending an OTP to your email.</p>
+      </div>
+      <form id="otpForm" class="auth-form">
+        <div class="form-group">
+          <label>Enter OTP</label>
+          <input type="text" id="otpCode" required placeholder="0000">
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Verify</button>
+      </form>
+    </div>
+
+    <!-- Reset Password Card -->
+    <div class="auth-card hidden" id="resetPasswordCard">
+      <div class="auth-header">
+        <h2>New Password</h2>
+        <p>Enter a new password for your account</p>
+      </div>
+      <form id="resetPasswordForm" class="auth-form">
+        <div class="form-group">
+          <label>New Password</label>
+          <input type="password" id="newPassword" required minlength="4">
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Reset Password</button>
+      </form>
+    </div>
+  </div>
+
+  <div id="appContainer" class="hidden">
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <span class="brand-icon">₹</span>
+        <span class="brand-name">GharKhata</span>
+      </div>
+      <ul class="nav-list">
+        <li class="nav-item active" data-page="dashboard">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>Dashboard</span>
+        </li>
+        <li class="nav-item" data-page="transactions">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Transactions</span>
+        </li>
+        <li class="nav-item" data-page="family">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+          <span>Family</span>
+        </li>
+        <li class="nav-item" data-page="add">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+          <span>Add Record</span>
+        </li>
+        <li class="nav-item" data-page="scan">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+          <span>Scan Bill</span>
+        </li>
+        <li class="nav-item" data-page="reports">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          <span>Reports</span>
+        </li>
+        <li class="nav-item" data-page="budgets">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 3"/></svg>
+          <span>Budgets</span>
+        </li>
+        <li class="nav-item" data-page="debts">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M2 12h20"/><circle cx="12" cy="12" r="10"/></svg>
+          <span>Debts</span>
+        </li>
+        <li class="nav-item logout-item" id="logoutBtn">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          <span>Logout</span>
+        </li>
+      </ul>
+    </nav>
+
+    <!-- Mobile bottom nav -->
+    <nav class="mobile-nav" id="mobileNav">
+      <button class="mob-nav-btn active" data-page="dashboard">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Home</span>
+      </button>
+      <button class="mob-nav-btn" data-page="transactions">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+        <span>Records</span>
+      </button>
+      <div class="mob-nav-spacer" style="width: 56px"></div>
+      <button class="mob-nav-btn add-btn" data-page="add">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      </button>
+      <button class="mob-nav-btn" data-page="family">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        <span>Family</span>
+      </button>
+      <button class="mob-nav-btn" data-page="reports">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        <span>Reports</span>
+      </button>
+    </nav>
+
+    <!-- Main content area -->
+    <main class="main-content" id="mainContent">
+
+      <!-- Dashboard page -->
+      <section class="page active" id="page-dashboard">
+        <header class="page-header">
+          <h1>Dashboard</h1>
+          <div class="month-selector">
+            <button id="prevMonth" aria-label="Previous month">‹</button>
+            <span id="currentMonth"></span>
+            <button id="nextMonth" aria-label="Next month">›</button>
+          </div>
+        </header>
+
+        <div class="summary-row">
+          <div class="summary-card income-card">
+            <span class="summary-label">Income</span>
+            <span class="summary-value" id="totalIncome">₹0</span>
+          </div>
+          <div class="summary-card expense-card">
+            <span class="summary-label">Expenses</span>
+            <span class="summary-value" id="totalExpense">₹0</span>
+          </div>
+          <div class="summary-card balance-card">
+            <span class="summary-label">Balance</span>
+            <span class="summary-value" id="totalBalance">₹0</span>
+          </div>
+        </div>
+
+        <div class="dashboard-grid">
+          <div class="recent-transactions-panel">
+            <div class="panel-header">
+              <h2>Recent transactions</h2>
+              <button class="link-btn" data-page="transactions">View all</button>
+            </div>
+            <div id="recentTransactions" class="transaction-list"></div>
+          </div>
+
+          <div class="category-breakdown-panel">
+            <h2>Spending by category</h2>
+            <div id="categoryBreakdown" class="category-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Transactions page -->
+      <section class="page" id="page-transactions">
+        <header class="page-header">
+          <h1>All Transactions</h1>
+          <button class="btn btn-secondary" id="exportCsvBtn" title="Export transactions to CSV">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-right:6px;"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Download Data (CSV)
+          </button>
+        </header>
+        <div class="filter-bar" style="margin-bottom: 24px;">
+          <select id="filterType">
+            <option value="all">All types</option>
+            <option value="income">Income</option>
+            <option value="expense">Expense</option>
+          </select>
+          <select id="filterMember">
+            <option value="all">All members</option>
+          </select>
+          <select id="filterCategory">
+            <option value="all">All categories</option>
+            <optgroup label="Expenses">
+              <option value="Groceries">Groceries</option>
+              <option value="Rent">Rent</option>
+              <option value="Utilities">Utilities</option>
+              <option value="Transport">Transport</option>
+              <option value="Food & Dining">Food & Dining</option>
+              <option value="Shopping">Shopping</option>
+              <option value="Healthcare">Healthcare</option>
+              <option value="Education">Education</option>
+              <option value="Entertainment">Entertainment</option>
+              <option value="Bills">Bills</option>
+              <option value="Other Expense">Other Expense</option>
+            </optgroup>
+            <optgroup label="Income">
+              <option value="Salary">Salary</option>
+              <option value="Freelance">Freelance</option>
+              <option value="Business">Business</option>
+              <option value="Investment">Investment</option>
+              <option value="Gift">Gift</option>
+              <option value="Other Income">Other Income</option>
+            </optgroup>
+          </select>
+
+          <select id="filterDateRange">
+            <option value="all">All dates</option>
+            <option value="this_month">This month</option>
+            <option value="last_3_months">Last 3 months</option>
+            <option value="last_6_months">Last 6 months</option>
+            <option value="this_year">This year</option>
+            <option value="custom">Custom date range</option>
+          </select>
+
+          <div id="customDateInputs" class="custom-filter-group hidden">
+            <input type="date" id="filterStartDate" title="Start Date">
+            <input type="date" id="filterEndDate" title="End Date">
+          </div>
+
+          <select id="filterAmountRange">
+            <option value="all">All amounts</option>
+            <option value="gt_1000">&gt; ₹1,000</option>
+            <option value="gt_5000">&gt; ₹5,000</option>
+            <option value="gt_10000">&gt; ₹10,000</option>
+            <option value="lt_500">&lt; ₹500</option>
+            <option value="custom">Custom amount range</option>
+          </select>
+
+          <div id="customAmountInputs" class="custom-filter-group hidden">
+            <input type="number" id="filterMinAmount" placeholder="Min ₹" min="0" style="width: 100px;">
+            <input type="number" id="filterMaxAmount" placeholder="Max ₹" min="0" style="width: 100px;">
+          </div>
+
+          <input type="text" id="searchTx" placeholder="Search note/category…" class="search-input">
+          <button id="resetFiltersBtn" class="btn btn-secondary" style="padding: 8px 16px;" title="Reset all filters">Reset</button>
+        </div>
+        <div id="txCountBadge" class="tx-count-info" style="margin-bottom: 12px; font-size: 13px; font-weight: 600; color: var(--text-muted);"></div>
+        <div id="allTransactions" class="transaction-list full-list"></div>
+      </section>
+
+      <!-- Family page -->
+      <section class="page" id="page-family">
+        <header class="page-header">
+          <h1>Family Members</h1>
+        </header>
+
+        <div class="household-section">
+          <div class="household-box">
+            <h2>Your Household</h2>
+            <p>Invite code: <strong id="inviteCode">Loading...</strong></p>
+            <div id="qrCodeContainer" style="margin: 16px 0;"></div>
+            <button class="btn btn-secondary" onclick="copyInviteCode()">Copy Code</button>
+          </div>
+          <div class="household-box">
+            <h2>Join a Household</h2>
+            <form id="joinHouseholdForm" class="join-form">
+              <input type="text" id="joinCode" placeholder="Enter Invite Code" required>
+              <button type="submit" class="btn btn-secondary">Join</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="family-grid" id="familyGrid"></div>
+        <div class="add-member-section">
+          <h2>Add a family member</h2>
+          <form id="addMemberForm" class="member-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label for="memberName">Name</label>
+                <input type="text" id="memberName" required placeholder="e.g. Aarav">
+              </div>
+              <div class="form-group">
+                <label for="memberRole">Role</label>
+                <select id="memberRole">
+                  <option value="Parent">Parent</option>
+                  <option value="Spouse">Spouse</option>
+                  <option value="Child">Child</option>
+                  <option value="Grandparent">Grandparent</option>
+                  <option value="Other">Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="memberColor">Color</label>
+                <input type="color" id="memberColor" value="#3B5998">
+              </div>
+            </div>
+            <button type="submit" class="btn btn-primary">Add member</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- Add transaction page -->
+      <section class="page" id="page-add">
+        <header class="page-header">
+          <h1>Add Transaction</h1>
+        </header>
+        <form id="addTransactionForm" class="transaction-form">
+          <div class="type-toggle">
+            <button type="button" class="type-btn active" data-type="expense">Expense</button>
+            <button type="button" class="type-btn" data-type="income">Income</button>
+          </div>
+
+          <div class="form-group">
+            <label for="txAmount">Amount (₹)</label>
+            <input type="number" id="txAmount" required placeholder="0" min="0" step="0.01" class="amount-input">
+          </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label for="txCategory">Category</label>
+              <select id="txCategory">
+                <optgroup label="Expenses">
+                  <option value="Groceries">Groceries</option>
+                  <option value="Rent">Rent</option>
+                  <option value="Utilities">Utilities</option>
+                  <option value="Transport">Transport</option>
+                  <option value="Food & Dining">Food & Dining</option>
+                  <option value="Shopping">Shopping</option>
+                  <option value="Healthcare">Healthcare</option>
+                  <option value="Education">Education</option>
+                  <option value="Entertainment">Entertainment</option>
+                  <option value="Bills">Bills</option>
+                  <option value="Other Expense">Other Expense</option>
+                </optgroup>
+                <optgroup label="Income">
+                  <option value="Salary">Salary</option>
+                  <option value="Freelance">Freelance</option>
+                  <option value="Business">Business</option>
+                  <option value="Investment">Investment</option>
+                  <option value="Gift">Gift</option>
+                  <option value="Other Income">Other Income</option>
+                </optgroup>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="txDate">Date</label>
+              <input type="date" id="txDate" required>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="txMember">Added by</label>
+            <select id="txMember" required>
+              <option value="">Select member</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="txNote">Note</label>
+            <input type="text" id="txNote" placeholder="Optional description">
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full">Save transaction</button>
+        </form>
+      </section>
+
+      <!-- Scan bill page -->
+      <section class="page" id="page-scan">
+        <header class="page-header">
+          <h1>Scan a Bill</h1>
+        </header>
+
+        <div class="scan-mode-toggle">
+          <button type="button" class="type-btn active" data-mode="upload">Upload Image</button>
+          <button type="button" class="type-btn" data-mode="camera">Scan Live</button>
+        </div>
+
+        <div class="scan-area">
+          <!-- Upload -->
+          <div class="drop-zone" id="dropZone">
+            <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M23 19a2 2 0 01-2 2H3a2 2 0 01-2-2V8a2 2 0 012-2h4l2-3h6l2 3h4a2 2 0 012 2z"/><circle cx="12" cy="13" r="4"/></svg>
+            <p>Drop an image or click to upload</p>
+            <input type="file" id="billFileInput" accept="image/*" hidden>
+          </div>
+
+          <!-- Camera -->
+          <div class="camera-zone hidden" id="cameraZone">
+            <video id="cameraPreview" autoplay playsinline></video>
+            <div class="scanner-overlay">
+              <div class="scanner-line"></div>
+            </div>
+            <button class="btn btn-primary" id="captureBtn">Capture</button>
+          </div>
+
+          <div id="scanPreview" class="scan-preview hidden">
+            <img id="scanImage" alt="Scanned bill">
+            <div class="scan-results" id="scanResults">
+              <h3>Extracted details</h3>
+              <form id="scanForm">
+                <div class="form-group">
+                  <label for="scanAmount">Amount (₹)</label>
+                  <input type="number" id="scanAmount" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                  <label for="scanCategory">Category</label>
+                  <select id="scanCategory">
+                    <option value="Groceries">Groceries</option>
+                    <option value="Utilities">Utilities</option>
+                    <option value="Food & Dining">Food & Dining</option>
+                    <option value="Shopping">Shopping</option>
+                    <option value="Healthcare">Healthcare</option>
+                    <option value="Bills">Bills</option>
+                    <option value="Other Expense">Other Expense</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label for="scanMember">Added by</label>
+                  <select id="scanMember"></select>
+                </div>
+                <div class="form-group">
+                  <label for="scanNote">Note</label>
+                  <input type="text" id="scanNote" placeholder="e.g. BigBazaar receipt">
+                </div>
+                <div class="form-group">
+                  <label for="scanDate">Date</label>
+                  <input type="date" id="scanDate">
+                </div>
+                <button type="submit" class="btn btn-primary btn-full">Save as expense</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Reports page -->
+      <section class="page" id="page-reports">
+        <header class="page-header">
+          <h1>Reports</h1>
+          <div class="month-selector">
+            <button id="reportPrevMonth" aria-label="Previous month">‹</button>
+            <span id="reportCurrentMonth"></span>
+            <button id="reportNextMonth" aria-label="Next month">›</button>
+          </div>
+        </header>
+
+        <div class="report-summary">
+          <div class="report-bar">
+            <div class="bar-segment income-bar" id="incomeBar"></div>
+            <div class="bar-segment expense-bar" id="expenseBar"></div>
+          </div>
+          <div class="report-legend">
+            <span class="legend-item"><span class="dot income-dot"></span> Income: <strong id="reportIncome">₹0</strong></span>
+            <span class="legend-item"><span class="dot expense-dot"></span> Expenses: <strong id="reportExpense">₹0</strong></span>
+            <span class="legend-item">Savings: <strong id="reportSavings">₹0</strong></span>
+          </div>
+        </div>
+
+        <div class="report-grid">
+          <div class="report-panel">
+            <h2>Top spending categories</h2>
+            <div id="topCategories" class="category-list"></div>
+          </div>
+          <div class="report-panel">
+            <h2>Spending by member</h2>
+            <div id="memberSpending" class="category-list"></div>
+          </div>
+        </div>
+
+        <div class="report-panel">
+          <h2>Daily spending trend</h2>
+          <div class="chart-container" id="dailyChart"></div>
+        </div>
+      </section>
+
+      <!-- Budgets page -->
+      <section class="page" id="page-budgets">
+        <header class="page-header">
+          <h1>Monthly Budgets</h1>
+        </header>
+        <div class="report-panel">
+          <form id="addBudgetForm" class="member-form">
+            <div class="form-row">
+              <div class="form-group">
+                <label>Category</label>
+                <select id="budgetCategory">
+                   <option value="Groceries">Groceries</option>
+                   <option value="Rent">Rent</option>
+                   <option value="Utilities">Utilities</option>
+                   <option value="Transport">Transport</option>
+                   <option value="Food & Dining">Food & Dining</option>
+                   <option value="Shopping">Shopping</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Limit (₹)</label>
+                <input type="number" id="budgetLimit" required placeholder="5000">
+              </div>
+              <button type="submit" class="btn btn-primary" style="margin-top:28px;">Set Budget</button>
+            </div>
+          </form>
+        </div>
+        <div class="family-grid" id="budgetGrid" style="margin-top:24px;"></div>
+      </section>
+
+      <!-- Debts & Loans page -->
+      <section class="page" id="page-debts">
+        <header class="page-header">
+          <h1>Debt & Loan Tracking</h1>
+          <button class="btn btn-primary" id="openAddDebtModalBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="margin-right:6px;"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            Add Debt / Loan
+          </button>
+        </header>
+
+        <div class="summary-row">
+          <div class="summary-card expense-card">
+            <span class="summary-label">Total Borrowed (I Owe)</span>
+            <span class="summary-value" id="totalBorrowed">₹0</span>
+          </div>
+          <div class="summary-card income-card">
+            <span class="summary-label">Total Lent (Owed to Me)</span>
+            <span class="summary-value" id="totalLent">₹0</span>
+          </div>
+          <div class="summary-card balance-card">
+            <span class="summary-label">Net Balance / Active</span>
+            <span class="summary-value" id="netDebtBalance">₹0</span>
+          </div>
+        </div>
+
+        <div class="filter-bar" style="margin-bottom: 24px;">
+          <button class="type-btn active debt-filter-btn" data-filter="all">All Loans</button>
+          <button class="type-btn debt-filter-btn" data-filter="borrowed">Borrowed (I Owe)</button>
+          <button class="type-btn debt-filter-btn" data-filter="lent">Lent (Owed to Me)</button>
+          <button class="type-btn debt-filter-btn" data-filter="overdue">Overdue</button>
+        </div>
+
+        <div class="family-grid" id="debtsGrid"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- Toast container -->
+  <div id="toastContainer" class="toast-container"></div>
+
+  <!-- Debt / Loan Form Modal -->
+  <div class="modal-overlay hidden" id="debtModal">
+    <div class="modal" style="max-width: 520px;">
+      <h3 id="debtModalTitle">Add Debt / Loan</h3>
+      <form id="debtForm" style="margin-top: 16px;">
+        <input type="hidden" id="debtId">
+        <div class="form-group">
+          <label for="debtTitle">Loan / Debt Title</label>
+          <input type="text" id="debtTitle" required placeholder="e.g. HDFC Credit Card, Personal Loan to Ramesh">
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="debtType">Type</label>
+            <select id="debtType" required>
+              <option value="borrowed">Borrowed (I Owe / Credit Card)</option>
+              <option value="lent">Lent (Owed to Me / Given Loan)</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="debtPerson">Lender / Borrower</label>
+            <input type="text" id="debtPerson" required placeholder="e.g. HDFC Bank or Ramesh">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="debtTotal">Total Loan Amount (₹)</label>
+            <input type="number" id="debtTotal" required placeholder="50000" min="0" step="0.01">
+          </div>
+          <div class="form-group">
+            <label for="debtRemaining">Remaining Balance (₹)</label>
+            <input type="number" id="debtRemaining" required placeholder="35000" min="0" step="0.01">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="debtRate">Interest Rate (% p.a.)</label>
+            <input type="number" id="debtRate" placeholder="0" min="0" step="0.1" value="0">
+          </div>
+          <div class="form-group">
+            <label for="debtDueDate">Next Due Date</label>
+            <input type="date" id="debtDueDate" required>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="debtMember">Associated Member</label>
+          <select id="debtMember" required></select>
+        </div>
+        <div class="form-group">
+          <label for="debtNotes">Notes</label>
+          <input type="text" id="debtNotes" placeholder="e.g. Monthly EMI ₹5,000 due on 15th">
+        </div>
+        <div class="modal-actions" style="margin-top:24px;">
+          <button type="button" class="btn btn-secondary" id="cancelDebtModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Loan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Record Payment Modal -->
+  <div class="modal-overlay hidden" id="paymentModal">
+    <div class="modal" style="max-width: 440px;">
+      <h3>Record Payment / EMI</h3>
+      <p id="paymentTargetTitle" style="font-weight:700; color:var(--navy); margin-bottom:16px;"></p>
+      <form id="paymentForm">
+        <input type="hidden" id="paymentDebtId">
+        <div class="form-group">
+          <label for="paymentAmount">Payment Amount (₹)</label>
+          <input type="number" id="paymentAmount" required placeholder="5000" min="1" step="0.01" class="amount-input" style="font-size:24px !important;">
+        </div>
+        <div class="form-group">
+          <label for="paymentDate">Payment Date</label>
+          <input type="date" id="paymentDate" required>
+        </div>
+        <div class="form-group">
+          <label for="paymentNote">Note</label>
+          <input type="text" id="paymentNote" placeholder="e.g. Oct EMI via UPI">
+        </div>
+        <div class="form-group" style="flex-direction:row; align-items:center; gap:10px;">
+          <input type="checkbox" id="paymentAddTx" checked style="width:18px; height:18px; cursor:pointer;">
+          <label for="paymentAddTx" style="font-weight:500; font-size:14px; cursor:pointer; margin-bottom:0;">Auto-add as transaction entry in GharKhata</label>
+        </div>
+        <div class="modal-actions" style="margin-top:24px;">
+          <button type="button" class="btn btn-secondary" id="cancelPaymentModal">Cancel</button>
+          <button type="submit" class="btn btn-primary">Record Payment</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Payment History Modal -->
+  <div class="modal-overlay hidden" id="paymentHistoryModal">
+    <div class="modal" style="max-width: 500px;">
+      <h3>Payment History</h3>
+      <p id="historyTargetTitle" style="font-weight:700; color:var(--navy); margin-bottom:16px;"></p>
+      <div id="paymentHistoryList" style="max-height:300px; overflow-y:auto; display:flex; flex-direction:column; gap:8px; margin-bottom:24px;"></div>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="closeHistoryModal">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete Debt Modal -->
+  <div class="modal-overlay hidden" id="deleteDebtModal">
+    <div class="modal">
+      <h3>Delete this loan record?</h3>
+      <p>This will permanently remove the debt and its payment history.</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="cancelDeleteDebt">Cancel</button>
+        <button class="btn btn-danger" id="confirmDeleteDebt">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Delete confirmation modal -->
+  <div class="modal-overlay hidden" id="deleteModal">
+    <div class="modal">
+      <h3>Delete this transaction?</h3>
+      <p>This can't be undone.</p>
+      <div class="modal-actions">
+        <button class="btn btn-secondary" id="cancelDelete">Cancel</button>
+        <button class="btn btn-danger" id="confirmDelete">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+  <script src="firebase-config.js"></script>
+  <script src="app.js"></script>
+
+</body>
+</html>
